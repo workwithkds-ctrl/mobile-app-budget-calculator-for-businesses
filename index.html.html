@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mobile App Budget Calculator</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:#e9f6ff;--card:#fff;--ink:#051340;--muted:#163899;--line:#b7deff;--accent:#103fd5;--tint:#d7eeff}
+@media(prefers-color-scheme:dark){:root{--bg:#051340;--card:#0d1f59;--ink:#e7f5ff;--muted:#b1dcff;--line:#163899;--accent:#81c3ff;--tint:#163899}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 "Plus Jakarta Sans",system-ui,sans-serif}
+header{background:linear-gradient(135deg,#051340,#103fd5 70%,#003cff);color:#fff;text-align:center;padding:52px 16px 90px}
+h1{margin:0 0 8px;font-size:clamp(1.8rem,5vw,2.7rem);font-weight:800;line-height:1.2}
+header p{margin:0;color:#d3edff}
+main{max-width:860px;margin:-52px auto 0;padding:0 14px 24px}
+h2{font-size:1.15rem;font-weight:800;margin:0 0 14px}
+section{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:24px;margin-top:18px;box-shadow:0 10px 30px #0513401a}
+select,input[type=number]{font:inherit;width:100%;margin-top:4px;padding:11px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}
+label.opt{display:flex;gap:10px;align-items:flex-start;border:2px solid var(--line);border-radius:12px;padding:12px;cursor:pointer;transition:background .15s,border-color .15s}
+label.opt:hover{border-color:#5fa0ff}
+label.opt:has(:checked){border-color:#3a7aff;background:var(--tint);font-weight:600}
+input{accent-color:#184fff}
+input:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid #3a7aff;outline-offset:2px}
+small,.muted{color:var(--muted)}
+.result{background:#051340;color:#fff;border-color:#163899}
+.result .muted{color:#b1dcff}
+table{width:100%;border-collapse:collapse}td{padding:9px 0;border-bottom:1px solid #163899}td+td{text-align:right;padding-left:10px;font-weight:600}
+#total{font-size:clamp(2rem,7vw,3rem);font-weight:800;color:#81c3ff}
+button,.jump{font:inherit;font-weight:600;padding:11px 20px;border:0;border-radius:10px;background:#003cff;color:#fff;cursor:pointer;text-decoration:none}
+button{margin-top:16px}
+.links a{border-radius:12px;padding:13px;text-align:center;text-decoration:none;font-weight:600;background:var(--tint);color:var(--ink);border:1px solid var(--line)}
+.links a:hover{background:#103fd5;color:#fff}
+.bar{position:sticky;bottom:0;display:flex;justify-content:space-between;align-items:center;gap:10px;background:#103fd5;color:#fff;padding:12px 18px;border-radius:14px 14px 0 0;margin-top:18px}
+.bar b{font-size:1.25rem}
+</style>
+</head>
+<body>
+<header><h1>Mobile app budget calculator</h1><p>Choose your options and the estimate updates as you go.</p></header>
+<main>
+
+<section class="grid">
+  <label>Currency<select id="cur"><option value="INR">Indian rupee (INR)</option><option value="USD">US dollar (USD)</option></select></label>
+  <label>Hourly development rate<input type="number" id="rate" min="0" value="1500"></label>
+  <label>1 USD in INR<input type="number" id="fx" min="1" step="0.01" value="92.4"></label>
+</section>
+
+<section><h2>1. Platform</h2><div class="grid" id="platforms"></div></section>
+<section><h2>2. Industry</h2><select id="industry" aria-label="Industry"></select></section>
+<section><h2>3. App type</h2><div class="grid" id="types"></div></section>
+<section><h2>4. Features <small id="count"></small></h2><div class="grid" id="features"></div>
+  <h2 style="margin-top:16px">Design quality</h2>
+  <select id="design" aria-label="Design quality"><option value="40">Template based design</option><option value="90" selected>Custom design</option><option value="180">Premium design with animations</option></select>
+</section>
+
+<section><h2>5. Publishing fees</h2>
+  <p><small>Official fee, can’t be changed. Rupee amounts are converted approximately; taxes may apply.</small></p>
+  <div class="grid" id="stores"></div>
+</section>
+
+<section><h2>6. Maintenance (optional, first year)</h2><div class="grid" id="maint"></div>
+  <h2 style="margin-top:16px">Running costs (optional, 12 months)</h2><div class="grid" id="running"></div></section>
+
+<section><h2>7. Promotion (optional)</h2><div class="grid" id="promo"></div>
+  <label>Months of promotion<select id="months"><option>1</option><option selected>3</option><option>6</option><option>12</option></select></label></section>
+
+<section class="result" id="estimate" aria-live="polite"><h2>Your estimate</h2>
+  <div id="total"></div><p class="muted" id="range"></p>
+  <table id="rows"></table>
+  <button id="copy">Copy estimate</button> <span id="status"></span>
+</section>
+
+<section>
+  <p><b>Note:</b> This calculator only gives a rough budget estimate. To know the exact cost, contact a mobile app development company through the links below.</p>
+  <div class="grid links">
+    <a href="https://www.cynoteck.com/mobile-application-development" target="_blank" rel="noopener">Mobile app development</a>
+    <a href="https://www.cynoteck.com/android-app-development-services" target="_blank" rel="noopener">Android app development</a>
+    <a href="https://www.cynoteck.com/ios-app-development-services" target="_blank" rel="noopener">iOS app development</a>
+    <a href="https://www.cynoteck.com/react-native-app-development-services" target="_blank" rel="noopener">React Native development</a>
+    <a href="https://www.cynoteck.com/flutter-app-development-services" target="_blank" rel="noopener">Flutter development</a>
+    <a href="https://www.cynoteck.com/hybrid-app-development-services" target="_blank" rel="noopener">Hybrid app development</a>
+  </div>
+</section>
+<div class="bar"><span>Estimate: <b id="bartotal"></b></span><a class="jump" href="#estimate">View breakup</a></div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+// Format: "Name:hours". Change these numbers to match your own estimates.
+const list=s=>s.split("|").map(x=>{const[n,h]=x.split(":");return{n,h:+h}});
+
+// Platform: [effort multiplier, extra features]
+const P={
+"Android":[1,"Home screen widgets:20|Android tablet support:30"],
+"iOS":[1.1,"Sign in with Apple:12|Apple Pay:24"],
+"React Native":[1.3,"Over-the-air updates:16|Native device modules:30"],
+"Flutter":[1.3,"Custom animations:30|Platform-adaptive screens:24"],
+"AI Powered App":[1.6,"AI chatbot assistant:60|Smart recommendations:60"],
+"Hybrid App":[1.2,"Device plugin integration:24|Web and app content sync:24"],
+"Progressive Web App":[0.85,"Offline mode (service worker):30|Install to home screen:8"]};
+
+const I={
+"E-commerce":"Product catalogue|Cart and checkout|Order tracking|Wishlist|Coupons",
+"Healthcare":"Appointment booking|Doctor profiles|Health records|Video consultation|Medicine reminders",
+"Education":"Course library|Live classes|Quizzes|Progress tracking|Certificates",
+"Fintech and banking":"KYC verification|Wallet|Transaction history|Bill payments|Fraud alerts",
+"Food delivery":"Restaurant menus|Cart and checkout|Live order tracking|Delivery partner panel|Offers",
+"Travel and tourism":"Trip search|Booking engine|Itinerary planner|Offline tickets|Price alerts",
+"Real estate":"Property listings|Advanced filters|Virtual tour|Agent chat|EMI calculator",
+"Fitness and wellness":"Workout plans|Activity tracker|Wearable sync|Diet log|Subscriptions",
+"Logistics":"Shipment tracking|Driver panel|Route planning|Proof of delivery|Fleet reports",
+"Social networking":"User profiles|News feed|Follow system|Stories|Content moderation",
+"Entertainment and streaming":"Video player|Playlists|Downloads|Subscriptions|Recommendations feed",
+"Gaming":"Game levels|Leaderboard|Multiplayer|In-app purchases|Rewards",
+"On-demand services":"Service booking|Provider panel|Live location|Ratings|Scheduling",
+"Retail and grocery":"Barcode scanner|Inventory sync|Delivery slots|Loyalty points|Store locator",
+"Manufacturing":"Production dashboard|Inventory tracking|Work orders|Quality checks|Machine alerts",
+"Hotel and restaurant":"Table or room booking|QR menu|Billing|Staff panel|Loyalty program",
+"Automotive":"Service booking|Vehicle records|Parts catalogue|Roadside assistance|Test drive booking",
+"Agriculture":"Crop advisory|Weather updates|Market prices|Marketplace|Local languages",
+"News and media":"Article feed|Categories|Bookmarks|Breaking alerts|Paywall",
+"Events and ticketing":"Event listings|Seat selection|QR tickets|Organiser panel|Reminders"};
+
+const base=list("User sign up and login:20|User profile:14|Search:16|Contact form:8|Push notifications:16|Basic admin panel:40|Analytics:10");
+const mid=list("Social login:12|Payment gateway:30|In-app chat:40|Maps and GPS:30|Ratings and reviews:16|Third-party API integration:30");
+const big=list("Role-based access:30|Multiple languages:24|Advanced admin dashboard:60");
+// Type: [hourly base work, share of features]
+const T={"Simple app":100,"Standard app":220,"Complex or custom app":450};
+const stores={"Google Play (one-time)":25,"Apple App Store (per year)":99};
+// Maintenance: % of development cost per year
+const M={"Bug fixing":5,"OS and library updates":4,"Security patches":3,"Server monitoring":2,"Data backups":1,"Performance tuning":2,"Small feature changes":5,"Store compliance updates":1};
+// Monthly costs in INR
+const R={"Cloud hosting":3000,"AI API usage":5000,"Third-party tools (SMS, email, maps)":2000};
+const A={"Social media marketing":25000,"Paid ads budget":40000,"App store optimisation":10000};
+
+const radios=(id,name,keys)=>$(id).innerHTML=keys.map((k,i)=>`<label class="opt"><input type="radio" name="${name}" value="${k}" ${i?"":"checked"}>${k}</label>`).join("");
+const checks=(id,keys)=>$(id).innerHTML=keys.map(k=>`<label class="opt"><input type="checkbox" value="${k}">${k}</label>`).join("");
+radios("platforms","platform",Object.keys(P));
+radios("types","type",Object.keys(T));
+$("industry").innerHTML=Object.keys(I).map(k=>`<option>${k}</option>`).join("");
+checks("maint",Object.keys(M));checks("running",Object.keys(R));checks("promo",Object.keys(A));
+
+const picked=name=>document.querySelector(`[name=${name}]:checked`).value;
+const ticked=id=>[...$(id).querySelectorAll(":checked")].map(e=>e.value);
+let features=[],report="",rateINR=1500;
+
+function drawFeatures(){
+  const old=ticked("features"),type=picked("type");
+  const ind=I[$("industry").value].split("|").map(n=>({n,h:30}));
+  const plat=list(P[picked("platform")][1]);
+  if(type=="Simple app")features=[...base.slice(0,5),...ind.slice(0,2)];
+  else if(type=="Standard app")features=[...base,...mid.slice(0,3),...ind.slice(0,4),plat[0]];
+  else features=[...base,...mid,...big,...ind,...plat];
+  checks("features",features.map(f=>f.n));
+  $("features").querySelectorAll("input").forEach(e=>e.checked=old.includes(e.value));
+}
+function drawStores(){
+  const p=picked("platform");
+  if(p=="Progressive Web App"){$("stores").innerHTML="<span>No app store fee for a web app.</span>";return}
+  const names=Object.keys(stores).filter(s=>p=="Android"?s[0]=="G":p=="iOS"?s[0]=="A":true);
+  $("stores").innerHTML=names.map(s=>`<label class="opt"><input type="checkbox" value="${s}" checked ${names.length==1?"disabled":""}><span>${s}<br><b data-usd="${stores[s]}"></b></span></label>`).join("");
+}
+const fx=()=>+$("fx").value>0?+$("fx").value:92.4;
+function money(inr){
+  const c=$("cur").value;
+  return new Intl.NumberFormat(c=="INR"?"en-IN":"en-US",{style:"currency",currency:c,maximumFractionDigits:0}).format(c=="INR"?inr:inr/fx());
+}
+function calc(){
+  document.querySelectorAll("[data-usd]").forEach(e=>{const u=+e.dataset.usd;e.textContent=$("cur").value=="USD"?"$"+u:"$"+u+" (about "+money(u*fx())+")"});
+  const chosen=ticked("features");
+  $("count").textContent=`(${chosen.length} of ${features.length} selected)`;
+  const mult=P[picked("platform")][0];
+  const hours=(T[picked("type")]+ +$("design").value+features.filter(f=>chosen.includes(f.n)).reduce((s,f)=>s+f.h,0))*mult;
+  const dev=hours*rateINR, qa=dev*0.25, build=dev+qa;
+  const store=ticked("stores").reduce((s,k)=>s+stores[k]*fx(),0);
+  const maint=build*ticked("maint").reduce((s,k)=>s+M[k],0)/100;
+  const run=ticked("running").reduce((s,k)=>s+R[k]*12,0);
+  const promo=ticked("promo").reduce((s,k)=>s+A[k]*(k=="App store optimisation"?1:+$("months").value),0);
+  const total=build+store+maint+run+promo, extra=total-build;
+  const weeks=Math.max(4,Math.ceil(hours*1.25/120));
+  const rows=[["Design and development",dev],["Testing and project management",qa],["Publishing fees",store],["Maintenance",maint],["Running costs",run],["Promotion",promo]];
+  $("total").textContent=$("bartotal").textContent=money(total);
+  $("range").textContent=`Likely range: ${money(build*0.85+extra)} to ${money(build*1.2+extra)}. Build time: about ${weeks} weeks.`;
+  $("rows").innerHTML=rows.map(r=>`<tr><td>${r[0]}</td><td>${money(r[1])}</td></tr>`).join("");
+  report=[`App estimate: ${picked("platform")}, ${$("industry").value}, ${picked("type")}`,`Features: ${chosen.join(", ")||"none"}`,...rows.map(r=>`${r[0]}: ${money(r[1])}`),`Total: ${money(total)}`,$("range").textContent,"This is a rough estimate."].join("\n");
+  $("status").textContent="";
+}
+function showRate(){$("rate").value=$("cur").value=="INR"?Math.round(rateINR):+(rateINR/fx()).toFixed(2)}
+document.addEventListener("input",e=>{
+  const t=e.target;
+  if(t.id=="rate")rateINR=Math.max(0,+t.value)*($("cur").value=="INR"?1:fx());
+  if(t.name=="platform"){drawFeatures();drawStores()}
+  if(t.name=="type"||t.id=="industry")drawFeatures();
+  if(t.id=="cur"||t.id=="fx")showRate();
+  calc();
+});
+$("copy").onclick=async()=>{
+  try{await navigator.clipboard.writeText(report);$("status").textContent="Estimate copied"}
+  catch{$("status").textContent="Copy failed. Select the text and copy it."}
+};
+drawFeatures();drawStores();calc();
+</script>
+</body>
+</html>
